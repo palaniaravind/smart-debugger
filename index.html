@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Code Debugger</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #f9f9f7;
+            --surface: #ffffff;
+            --border: #e8e8e4;
+            --border-strong: #d0d0cc;
+            --text: #1a1a18;
+            --text-secondary: #6b6b65;
+            --text-muted: #9b9b95;
+            --accent: #1a1a18;
+            --error-bg: #fff5f5;
+            --error-border: #ffcccc;
+            --error-text: #cc2222;
+            --warning-bg: #fffbf0;
+            --warning-border: #ffd966;
+            --warning-text: #996600;
+            --success-bg: #f0faf4;
+            --success-border: #99ddbb;
+            --success-text: #226644;
+            --code-bg: #f4f4f0;
+            --radius: 10px;
+            --radius-sm: 6px;
+            --mono: 'DM Mono', monospace;
+            --sans: 'DM Sans', sans-serif;
+        }
+
+        body {
+            font-family: var(--sans);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 0 0 60px 0;
+        }
+
+        /* ── Header ── */
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 18px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--accent);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-icon svg { width: 18px; height: 18px; }
+
+        .logo-text {
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        .logo-badge {
+            font-size: 10px;
+            font-weight: 500;
+            background: #f0f0ec;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 2px 7px;
+            border-radius: 20px;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+
+        .header-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: var(--mono);
+        }
+
+        /* ── Main layout ── */
+        main {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px 0;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.8px;
+            margin-bottom: 4px;
+        }
+
+        .page-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+            font-weight: 300;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .card-header {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-label {
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+        }
+
+        /* ── Language Selector ── */
+        .lang-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .lang-btn {
+            font-family: var(--mono);
+            font-size: 12px;
+            padding: 5px 12px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s;
+            outline: none;
+        }
+
+        .lang-btn:hover {
+            border-color: var(--border-strong);
+            color: var(--text);
+        }
+
+        .lang-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+            font-weight: 500;
+        }
+
+        /* ── Code Textarea ── */
+        .code-area {
+            padding: 0;
+            position: relative;
+        }
+
+        .code-area textarea {
+            width: 100%;
+            min-height: 280px;
+            padding: 20px;
+            font-family: var(--mono);
+            font-size: 13px;
+            line-height: 1.7;
+            border: none;
+            outline: none;
+            resize: vertical;
+            background: var(--surface);
+            color: var(--text);
+            display: block;
+        }
+
+        .code-area textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* ── Action Row ── */
+        .action-row {
+            padding: 14px 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            font-family: var(--sans);
+            font-size: 13px;
+            font-weight: 500;
+            padding: 9px 20px;
+            border-radius: var(--radius-sm);
+            border: none;
+            cursor: pointer;
+            transition: all 0.15s;
+            outline: none;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover { opacity: 0.85; }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-strong);
+            color: var(--text);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-muted);
+            padding: 9px 14px;
+        }
+
+        .btn-ghost:hover { color: var(--text); }
+
+        .line-count {
+            margin-left: auto;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* ── Loading ── */
+        .loading-bar {
+            display: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 1.2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .loading-bar.active { display: block; }
+
+        /* ── Results ── */
+        .results-section {
+            display: none;
+        }
+
+        .results-section.visible { display: block; }
+
+        /* Summary bar */
+        .summary-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 500;
+            padding: 3px 10px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .badge-error {
+            background: var(--error-bg);
+            border: 1px solid var(--error-border);
+            color: var(--error-text);
+        }
+
+        .badge-warn {
+            background: var(--warning-bg);
+            border: 1px solid var(--warning-border);
+            color: var(--warning-text);
+        }
+
+        .badge-ok {
+            background: var(--success-bg);
+            border: 1px solid var(--success-border);
+            color: var(--success-text);
+        }
+
+        .badge-info {
+            background: #f0f0ec;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .dot-error { background: var(--error-text); }
+        .dot-warn  { background: #cc8800; }
+        .dot-ok    { background: var(--success-text); }
+
+        /* Result blocks */
+        .result-block {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .result-block:last-child { border-bottom: none; }
+
+        .block-title {
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .block-title-error { color: var(--error-text); }
+        .block-title-suggestion { color: var(--success-text); }
+        .block-title-code { color: var(--text-secondary); }
+
+        .result-text {
+            font-family: var(--mono);
+            font-size: 12.5px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .error-line {
+            display: block;
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            border-radius: var(--radius-sm);
+            border-left: 3px solid;
+            font-size: 12.5px;
+            line-height: 1.6;
+        }
+
+        .error-line.major {
+            background: var(--error-bg);
+            border-color: var(--error-text);
+            color: var(--error-text);
+        }
+
+        .error-line.minor {
+            background: var(--warning-bg);
+            border-color: #cc8800;
+            color: var(--warning-text);
+        }
+
+        .error-line.ok {
+            background: var(--success-bg);
+            border-color: var(--success-text);
+            color: var(--success-text);
+        }
+
+        .suggestion-line {
+            display: block;
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            border-radius: var(--radius-sm);
+            background: var(--success-bg);
+            border-left: 3px solid var(--success-border);
+            color: var(--success-text);
+            font-size: 12.5px;
+            line-height: 1.6;
+        }
+
+        /* Corrected code */
+        .code-block {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            position: relative;
+        }
+
+        .code-block pre {
+            font-family: var(--mono);
+            font-size: 12.5px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: var(--text);
+            margin: 0;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-family: var(--sans);
+            font-size: 11px;
+            font-weight: 500;
+            padding: 4px 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .copy-btn:hover {
+            border-color: var(--border-strong);
+            color: var(--text);
+        }
+
+        /* ── Footer note ── */
+        .footer-note {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 40px;
+            font-family: var(--mono);
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 600px) {
+            header { padding: 14px 16px; }
+            main { padding: 24px 12px 0; }
+            .page-title { font-size: 22px; }
+            .action-row { flex-wrap: wrap; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+    <div class="logo">
+        <div class="logo-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 18 22 12 16 6"/>
+                <polyline points="8 6 2 12 8 18"/>
+            </svg>
+        </div>
+        <span class="logo-text">Smart Code Debugger</span>
+        <span class="logo-badge">AI Powered</span>
+    </div>
+    <span class="header-meta">LLaMA 3.3 70B via Groq</span>
+</header>
+
+<!-- Main -->
+<main>
+    <h1 class="page-title">Analyze your code</h1>
+    <p class="page-subtitle">Paste any code below — AI will find every major and minor error with fix suggestions.</p>
+
+    <!-- Input Card -->
+    <div class="card">
+
+        <!-- Language selector -->
+        <div class="card-header">
+            <span class="card-label">Language</span>
+            <div class="lang-row" id="langRow">
+                <button class="lang-btn active" data-lang="JAVA">Java</button>
+                <button class="lang-btn" data-lang="PYTHON">Python</button>
+                <button class="lang-btn" data-lang="JAVASCRIPT">JavaScript</button>
+                <button class="lang-btn" data-lang="C">C / C++</button>
+                <button class="lang-btn" data-lang="HTML">HTML</button>
+                <button class="lang-btn" data-lang="SQL">SQL</button>
+                <button class="lang-btn" data-lang="PHP">PHP</button>
+            </div>
+        </div>
+
+        <!-- Code textarea -->
+        <div class="code-area">
+            <textarea id="codeInput" placeholder="// Paste your code here...
+// Example:
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(&quot;Hello&quot;)
+    }
+}"></textarea>
+        </div>
+
+        <!-- Loading bar -->
+        <div class="loading-bar" id="loadingBar"></div>
+
+        <!-- Action buttons -->
+        <div class="action-row">
+            <button class="btn btn-primary" id="analyzeBtn" onclick="analyze()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                </svg>
+                Analyze Code
+            </button>
+            <button class="btn btn-secondary" id="suggestionsBtn" onclick="toggleSuggestions()" style="display:none;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+                </svg>
+                Suggestions
+            </button>
+            <button class="btn btn-ghost" onclick="clearAll()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+                Clear
+            </button>
+            <span class="line-count" id="lineCount">0 lines</span>
+        </div>
+    </div>
+
+    <!-- Results Card -->
+    <div class="card results-section" id="resultsSection">
+
+        <!-- Summary bar -->
+        <div class="summary-bar" id="summaryBar"></div>
+
+        <!-- Error Output -->
+        <div class="result-block" id="errorBlock">
+            <div class="block-title block-title-error">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                Error Analysis
+            </div>
+            <div id="errorContent"></div>
+        </div>
+
+        <!-- Suggestions (hidden by default, toggled) -->
+        <div class="result-block" id="suggestionsBlock" style="display:none;">
+            <div class="block-title block-title-suggestion">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/>
+                </svg>
+                Fix Suggestions
+            </div>
+            <div id="suggestionsContent"></div>
+        </div>
+
+        <!-- Corrected Code -->
+        <div class="result-block" id="correctedBlock" style="display:none;">
+            <div class="block-title block-title-code">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                Corrected Code
+            </div>
+            <div class="code-block">
+                <button class="copy-btn" onclick="copyCode()">Copy</button>
+                <pre id="correctedCode"></pre>
+            </div>
+        </div>
+
+    </div>
+
+    <p class="footer-note">powered by groq · llama-3.3-70b-versatile · no data stored</p>
+</main>
+
+<script>
+    // ── State ──────────────────────────────────────────
+    let selectedLang = "JAVA";
+    let suggestionsVisible = false;
+    let lastSuggestion = "";
+
+    // ── Language buttons ───────────────────────────────
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            selectedLang = btn.dataset.lang;
+        });
+    });
+
+    // ── Line counter ───────────────────────────────────
+    const codeInput = document.getElementById("codeInput");
+    const lineCount = document.getElementById("lineCount");
+
+    codeInput.addEventListener("input", () => {
+        const lines = codeInput.value.split("\n").length;
+        lineCount.textContent = lines + (lines === 1 ? " line" : " lines");
+    });
+
+    // ── Toggle suggestions ─────────────────────────────
+    function toggleSuggestions() {
+        const block = document.getElementById("suggestionsBlock");
+        suggestionsVisible = !suggestionsVisible;
+        block.style.display = suggestionsVisible ? "block" : "none";
+        document.getElementById("suggestionsBtn").textContent =
+            suggestionsVisible ? "Hide Suggestions" : "Suggestions";
+    }
+
+    // ── Clear all ──────────────────────────────────────
+    function clearAll() {
+        codeInput.value = "";
+        lineCount.textContent = "0 lines";
+        document.getElementById("resultsSection").classList.remove("visible");
+        document.getElementById("suggestionsBtn").style.display = "none";
+        suggestionsVisible = false;
+        document.getElementById("suggestionsBlock").style.display = "none";
+    }
+
+    // ── Copy corrected code ────────────────────────────
+    function copyCode() {
+        const code = document.getElementById("correctedCode").textContent;
+        navigator.clipboard.writeText(code).then(() => {
+            const btn = document.querySelector(".copy-btn");
+            btn.textContent = "Copied!";
+            setTimeout(() => btn.textContent = "Copy", 2000);
+        });
+    }
+
+    // ── Render errors with color coding ───────────────
+    function renderErrors(resultText) {
+        const container = document.getElementById("errorContent");
+        const lines = resultText.split("\n").filter(l => l.trim());
+
+        if (lines.length === 0) {
+            container.innerHTML = `<span class="error-line ok">✓ No errors found. Code looks correct.</span>`;
+            return;
+        }
+
+        let html = "";
+        lines.forEach(line => {
+            const upper = line.toUpperCase();
+            if (upper.includes("[MAJOR]") || upper.includes("ERROR") || upper.includes("MISSING") || upper.includes("UNDEFINED") || upper.includes("CRASH")) {
+                html += `<span class="error-line major">${escapeHtml(line)}</span>`;
+            } else if (upper.includes("[MINOR]") || upper.includes("WARN") || upper.includes("AVOID") || upper.includes("PREFER") || upper.includes("CONSIDER")) {
+                html += `<span class="error-line minor">${escapeHtml(line)}</span>`;
+            } else if (upper.includes("NO ERROR") || upper.includes("LOOKS CORRECT") || upper.includes("LOOKS GOOD")) {
+                html += `<span class="error-line ok">${escapeHtml(line)}</span>`;
+            } else {
+                html += `<span class="error-line minor">${escapeHtml(line)}</span>`;
+            }
+        });
+
+        container.innerHTML = html;
+    }
+
+    // ── Render suggestions ─────────────────────────────
+    function renderSuggestions(suggestionText) {
+        const container = document.getElementById("suggestionsContent");
+        const lines = suggestionText.split("\n").filter(l => l.trim());
+        let html = "";
+        lines.forEach(line => {
+            html += `<span class="suggestion-line">${escapeHtml(line)}</span>`;
+        });
+        container.innerHTML = html || `<span class="suggestion-line">No additional suggestions.</span>`;
+    }
+
+    // ── Summary bar ────────────────────────────────────
+    function renderSummary(errorCount, severity, errorsFound) {
+        const bar = document.getElementById("summaryBar");
+
+        if (!errorsFound) {
+            bar.innerHTML = `
+                <span class="badge badge-ok"><span class="dot dot-ok"></span>No errors found</span>
+                <span class="badge badge-info">Language: ${selectedLang}</span>
+            `;
+            return;
+        }
+
+        const sevClass = severity === "HIGH" ? "badge-error" : "badge-warn";
+        const dotClass = severity === "HIGH" ? "dot-error" : "dot-warn";
+
+        bar.innerHTML = `
+            <span class="badge ${sevClass}"><span class="dot ${dotClass}"></span>${errorCount} error${errorCount !== 1 ? "s" : ""} found</span>
+            <span class="badge badge-info">Severity: ${severity}</span>
+            <span class="badge badge-info">Language: ${selectedLang}</span>
+        `;
+    }
+
+    // ── Escape HTML ────────────────────────────────────
+    function escapeHtml(text) {
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    // ── Main analyze function ──────────────────────────
+    async function analyze() {
+        const code = codeInput.value.trim();
+
+        if (!code) {
+            codeInput.style.borderBottom = "2px solid var(--error-text)";
+            codeInput.placeholder = "Please paste some code first...";
+            setTimeout(() => {
+                codeInput.style.borderBottom = "";
+                codeInput.placeholder = "// Paste your code here...";
+            }, 2000);
+            return;
+        }
+
+        // UI: loading state
+        const btn = document.getElementById("analyzeBtn");
+        btn.disabled = true;
+        btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Analyzing...`;
+        document.getElementById("loadingBar").classList.add("active");
+
+        // Add spin animation
+        if (!document.getElementById("spinStyle")) {
+            const s = document.createElement("style");
+            s.id = "spinStyle";
+            s.textContent = "@keyframes spin { to { transform: rotate(360deg); } }";
+            document.head.appendChild(s);
+        }
+
+        try {
+            const res = await fetch("/analyze", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ language: selectedLang, code })
+            });
+
+            const data = await res.json();
+
+            if (data.message) {
+                alert(data.message);
+                return;
+            }
+
+            // Render results
+            renderSummary(data.error_count || 0, data.severity || "NONE", data.errors_found || false);
+            renderErrors(data.result || "No analysis available.");
+            renderSuggestions(data.suggestion || "");
+
+            lastSuggestion = data.suggestion || "";
+
+            // Corrected code
+            const correctedBlock = document.getElementById("correctedBlock");
+            if (data.corrected_code && data.corrected_code.trim()) {
+                document.getElementById("correctedCode").textContent = data.corrected_code;
+                correctedBlock.style.display = "block";
+            } else {
+                correctedBlock.style.display = "none";
+            }
+
+            // Show results section
+            document.getElementById("resultsSection").classList.add("visible");
+            document.getElementById("suggestionsBtn").style.display = "flex";
+
+            // Scroll to results
+            document.getElementById("resultsSection").scrollIntoView({ behavior: "smooth", block: "start" });
+
+        } catch (err) {
+            console.error("Analyze error:", err);
+            alert("Something went wrong. Make sure your server is running.");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg> Analyze Code`;
+            document.getElementById("loadingBar").classList.remove("active");
+        }
+    }
+
+    // ── Keyboard shortcut: Ctrl+Enter to analyze ───────
+    document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") analyze();
+    });
+</script>
+</body>
+</html>
